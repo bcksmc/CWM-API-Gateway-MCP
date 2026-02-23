@@ -141,7 +141,7 @@ async def make_api_request(
     method: str,
     endpoint: str,
     params: Optional[Dict[str, Any]] = None,
-    data: Optional[Dict[str, Any]] = None,
+    data: Optional[Any] = None,
     headers: Optional[Dict[str, str]] = None
 ) -> Dict[str, Any]:
     """
@@ -341,7 +341,7 @@ async def execute_api_call(
     path: str, 
     method: str = "GET", 
     params: Optional[Dict[str, Any]] = None, 
-    data: Optional[Dict[str, Any]] = None
+    data: Optional[Any] = None
 ) -> str:
     """
     Execute an API call to the ConnectWise API.
@@ -372,10 +372,33 @@ async def execute_api_call(
             logger.info(f"Using data from Fast Memory: {json.dumps(data)}")
     
     try:
-        # Verify the endpoint exists in our database
+        params = dict(params or {})
+        endpoint_warning = None
+
+        # Verify the endpoint exists in our database (exact first, then template match)
         endpoint = api_db.find_endpoint_by_path_method(path, method)
         if not endpoint:
-            return f"Warning: No documented API endpoint found for {method} {path}. Proceeding with caution."
+            endpoint, extracted_path_params = api_db.find_endpoint_by_template_match(path, method)
+            if endpoint and extracted_path_params:
+                # Merge extracted path params into query params only if caller didn't provide them.
+                for key, value in extracted_path_params.items():
+                    params.setdefault(key, value)
+
+        if endpoint:
+            # If documented path is templated, substitute values into the outgoing path.
+            endpoint_template = endpoint.get("path", path)
+            if "{" in endpoint_template and "}" in endpoint_template:
+                resolved_path = endpoint_template
+                for match in re.finditer(r"\{([^}/]+)\}", endpoint_template):
+                    param_name = match.group(1)
+                    if param_name in params and params[param_name] is not None:
+                        resolved_path = resolved_path.replace(f"{{{param_name}}}", str(params[param_name]))
+                # Remove substituted path params from query params.
+                for match in re.finditer(r"\{([^}/]+)\}", endpoint_template):
+                    params.pop(match.group(1), None)
+                path = resolved_path
+        else:
+            endpoint_warning = f"Warning: No documented API endpoint found for {method} {path}. Proceeding with caution."
         
         # Execute the API call
         result = await make_api_request(method, path, params, data)
@@ -403,6 +426,9 @@ async def execute_api_call(
             
             # Add a note that this query came from Fast Memory
             response = f"[Using query from Fast Memory: {fast_memory_entry['description']}]\n\n" + response
+
+        if endpoint_warning:
+            response = endpoint_warning + "\n\n" + response
             
         return response
     

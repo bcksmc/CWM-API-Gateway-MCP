@@ -8,6 +8,7 @@ the ConnectWise API endpoint information.
 
 import sqlite3
 import json
+import re
 from typing import Dict, List, Any, Optional, Union, Tuple
 
 class APIDatabase:
@@ -156,6 +157,62 @@ class APIDatabase:
             return None
             
         return self.get_endpoint_details(result['id'])
+
+    def _template_to_regex(self, template_path: str) -> re.Pattern:
+        """
+        Convert an endpoint template path to a compiled regex.
+        Example: /time/entries/{id} -> ^/time/entries/(?P<id>[^/]+)$
+        """
+        segments = template_path.strip('/').split('/')
+        regex_segments = []
+
+        for segment in segments:
+            param_match = re.fullmatch(r"\{([^}/]+)\}", segment)
+            if param_match:
+                name = param_match.group(1)
+                # Keep parameter name regex-safe for named groups.
+                safe_name = re.sub(r"[^a-zA-Z0-9_]", "_", name)
+                regex_segments.append(f"(?P<{safe_name}>[^/]+)")
+            else:
+                regex_segments.append(re.escape(segment))
+
+        regex = "^/" + "/".join(regex_segments) + "$"
+        return re.compile(regex)
+
+    def find_endpoint_by_template_match(self, path: str, method: str) -> Tuple[Optional[Dict[str, Any]], Dict[str, str]]:
+        """
+        Find an endpoint by matching a concrete path to a templated endpoint path.
+
+        Example:
+            path=/time/entries/5201116
+            template=/time/entries/{id}
+            returns endpoint details + {"id": "5201116"}
+        """
+        if not self.conn:
+            self.connect()
+
+        cursor = self.conn.cursor()
+        cursor.execute(
+            '''
+            SELECT id, path FROM endpoints
+            WHERE method = ? AND path LIKE ?
+            ORDER BY LENGTH(path) DESC
+            ''',
+            (method.lower(), '%{%}%')
+        )
+
+        for row in cursor.fetchall():
+            template_path = row['path']
+            pattern = self._template_to_regex(template_path)
+            match = pattern.fullmatch(path)
+            if not match:
+                continue
+
+            endpoint = self.get_endpoint_details(row['id'])
+            if endpoint:
+                return endpoint, match.groupdict()
+
+        return None, {}
     
     def get_categories(self) -> List[str]:
         """
