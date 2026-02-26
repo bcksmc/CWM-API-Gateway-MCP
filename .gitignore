@@ -1,0 +1,16 @@
+venv/
+env/
+.env
+.env.*
+__pycache__/
+*.py[cod]
+*.log
+*.db
+*.patch
+*.egg-info/
+api_gateway/api_gateway.log
+api_gateway/fast_memory_api.db
+api_gateway/__pycache__/
+node_modules/
+npm-debug.log*
+.DS_Store

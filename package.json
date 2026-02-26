@@ -6,6 +6,21 @@
   "bin": {
     "cwm-api-gateway-mcp": "bin/server.js"
   },
+  "files": [
+    "README.md",
+    "api_gateway_server.py",
+    "api_gateway/__init__.py",
+    "api_gateway/api_db_utils.py",
+    "api_gateway/connectwise_api.db",
+    "api_gateway/fast_memory_db.py",
+    "api_gateway/json_to_sqlite.py",
+    "api_gateway/server.py",
+    "bin/server.js",
+    "build_database.py",
+    "index.js",
+    "requirements.txt",
+    "setup.py"
+  ],
   "scripts": {
     "start": "node bin/server.js"
   },
@@ -33,6 +48,6 @@
     "cross-spawn": "^7.0.3"
   },
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=18.0.0"
   }
 }

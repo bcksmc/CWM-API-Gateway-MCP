@@ -8,10 +8,10 @@ setup(
     packages=find_packages(),
     python_requires=">=3.10",
     install_requires=[
-        "mcp>=1.3.0",
-        "httpx>=0.23.0",
-        "pydantic>=1.10.0",
-        "aiohttp>=3.8.4",
+        "mcp==1.26.0",
+        "httpx==0.28.1",
+        "pydantic==2.12.5",
+        "aiohttp==3.13.3",
     ],
     entry_points={
         "console_scripts": [

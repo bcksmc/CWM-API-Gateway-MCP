@@ -73,12 +73,12 @@ def setup_config():
     PRIVATE_KEY = os.environ.get('CONNECTWISE_PRIVATE_KEY')
     AUTH_PREFIX = os.environ.get('CONNECTWISE_AUTH_PREFIX', '')
     
-    logger.info("ConnectWise API Configuration:")
-    logger.info(f"API_URL: {API_URL}")
-    logger.info(f"COMPANY_ID: {COMPANY_ID}")
-    logger.info(f"PUBLIC_KEY: {PUBLIC_KEY}")
-    logger.info(f"PRIVATE_KEY: {'*' * len(PRIVATE_KEY) if PRIVATE_KEY else 'Missing'}")
-    logger.info(f"AUTH_PREFIX: {AUTH_PREFIX}")
+    logger.info("ConnectWise API Configuration loaded.")
+    logger.info(f"API_URL configured: {bool(API_URL)}")
+    logger.info(f"COMPANY_ID configured: {bool(COMPANY_ID)}")
+    logger.info(f"PUBLIC_KEY configured: {bool(PUBLIC_KEY)}")
+    logger.info(f"PRIVATE_KEY configured: {bool(PRIVATE_KEY)}")
+    logger.info(f"AUTH_PREFIX configured: {bool(AUTH_PREFIX)}")
     
     if not all([API_URL, COMPANY_ID, PUBLIC_KEY, PRIVATE_KEY]):
         logger.error("ConnectWise API configuration incomplete. Please check environment variables.")
@@ -157,9 +157,9 @@ async def make_api_request(
     
     logger.info(f"Making {method} request to: {url}")
     if params:
-        logger.info(f"Params: {json.dumps(params)}")
+        logger.info("Request includes query params.")
     if data:
-        logger.info(f"Data: {json.dumps(data)}")
+        logger.info("Request includes body payload.")
     
     async with httpx.AsyncClient(timeout=30.0) as client:
         try:
@@ -364,12 +364,12 @@ async def execute_api_call(
         # If parameters are not provided, use the ones from Fast Memory
         if params is None and 'params' in fast_memory_entry and fast_memory_entry['params']:
             params = fast_memory_entry['params']
-            logger.info(f"Using parameters from Fast Memory: {json.dumps(params)}")
+            logger.info("Using parameters from Fast Memory.")
         
         # If data is not provided, use the one from Fast Memory
         if data is None and 'data' in fast_memory_entry and fast_memory_entry['data']:
             data = fast_memory_entry['data']
-            logger.info(f"Using data from Fast Memory: {json.dumps(data)}")
+            logger.info("Using request body from Fast Memory.")
     
     try:
         # Verify the endpoint exists in our database
